@@ -1,0 +1,30 @@
+RELEASE APK: ./app/build/outputs/apk/release/app-release.apk
+SIZE: 7525822 bytes
+SHA256: 5225de3eaf8aa9fc6a1e480848ab7f6e5bf59dbd208094ed3f865f84191ab280
+
+package: name='com.feiniu.player' versionCode='10' versionName='1.9.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+sdkVersion:'24'
+targetSdkVersion:'36'
+application-label:'飞牛播放器'
+launchable-activity: name='com.feiniu.player.LoginActivity'  label='' icon=''
+
+--- apksigner verify (release) ---
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+Signer #1 certificate DN: CN=Feiniu Player, OU=Personal, O=Feiniu, L=Beijing, ST=Beijing, C=CN
+Signer #1 certificate SHA-256 digest: ab5c04f8b275fcce9ca150f43dd5c1c96a89affe920751d46f0d1133ec29e3d1
+
+DEBUG APK (emulator test build): ./app/build/outputs/apk/debug/app-debug.apk
+SIZE: 9351712 bytes
+SHA256: b4099e9892b820da3595e0d8bd6139da3acddf6f78fe9b68ef8648232090faff
+
+package: name='com.feiniu.player' versionCode='10' versionName='1.9.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+
+--- apksigner verify (debug) ---
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: d1e6c56756b869f8f259721af9d1f62290a9eb19006bc5b11ae99af9baaa707a

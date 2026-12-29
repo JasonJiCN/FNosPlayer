@@ -1,0 +1,65 @@
+v1.9.0 手势亮度/音量与退出恢复实测记录（模拟器 Medium_Phone_API_37.0，1080×2400）
+
+环境基线（进入播放页前）：
+  adb shell settings get system screen_brightness       -> 102（约 40%，手动模式）
+  adb shell settings get system screen_brightness_mode  -> 0
+  adb shell cmd media_session volume --stream 3 --get   -> volume is 5 in range [0..15]
+
+一、左半区上滑调亮（窗口亮度，不改系统亮度）
+  输入：motionevent DOWN (270,1400) -> MOVE (270,800)，dy=-600（视口高 2400，范围 2400*0.6=1440）
+  提示：uiautomator 节点 text="亮度 82%" resource-id=com.feiniu.player:id/tvGestureHint bounds=[382,1143][697,1257]
+  窗口属性：dumpsys window 中 PlayerActivity mAttrs sbrt=0.81666666（0.4 + 600/1440 = 0.8167）
+  系统亮度：screen_brightness 仍为 102，screen_brightness_mode 仍为 0
+  松手 UP 后 1.1s：tvGestureHint=G.ED.....（GONE，自动隐藏）
+  截图：docs/screenshots/56-v1.9-brightness-hint.png
+
+二、右半区上滑调大媒体音量
+  输入：motionevent DOWN (810,1400) -> MOVE (810,800)，dy=-600
+  提示：text="音量 73%" resource-id=com.feiniu.player:id/tvGestureHint bounds=[382,1143][697,1257]
+  音量：5 -> 11（max=15，11/15=73%）；cmd media_session volume --stream 3 --get -> volume is 11 in range [0..15]
+  系统亮度仍为 102，未受影响。
+  松手 UP 后 1.1s：tvGestureHint=GONE（自动隐藏），播放页内音量保持 11。
+  截图：docs/screenshots/57-v1.9-volume-hint.png
+
+三、横向滑动不触发布亮/音量
+  输入：motionevent DOWN (300,1200) -> MOVE (800,1210) -> UP（水平位移 500，垂直 10）
+  结果：tvGestureHint=GONE；volume 仍为 11；screen_brightness 仍为 102；无亮度/音量提示。
+
+四、单击切换控制区回归
+  单击前 bottomBar=GFE；tap -> VFE；再 tap -> GFE；单击显示/隐藏控制区行为保持正常。
+
+五、锁屏状态手势禁用
+  显示控制区并点击锁屏按钮 -> lockOverlay=VFE、btnUnlock=GFED；
+  在锁定遮罩上执行左半区上滑 (270,1400)->(270,800) 与右半区上滑 (810,1400)->(810,800)：
+  tvGestureHint=GONE；volume 仍为 11；screen_brightness 仍为 102；无亮度/音量变化。
+  点击屏幕显示解锁按钮并在 2 秒内解锁后返回播放页。
+
+六、返回退出播放页恢复系统状态（最终构建）
+  播放页内 volume=11；
+  adb shell input keyevent 4 -> topResumedActivity=com.feiniu.player/.BrowseActivity
+  退出后：
+    volume -> volume is 5 in range [0..15]（恢复为进入前 5）
+    screen_brightness -> 102（未改变）
+    screen_brightness_mode -> 0（未改变）
+  窗口亮度：PlayerActivity 销毁后窗口自然消失，系统亮度设置未被永久修改。
+
+七、HOME 退后台（onPause/onStop）恢复验证
+  重新进入播放页；右半区上滑把音量从 5 调制 10（cmd media_session volume --stream 3 --get -> volume is 10 in range [0..15]）；
+  按 HOME（keyevent 3）：topResumedActivity=NexusLauncherActivity；volume -> 5；screen_brightness -> 102；
+  通过 launcher 返回应用：topResumedActivity=PlayerActivity；volume 仍为 5；
+  再按返回退出：topResumedActivity=BrowseActivity；volume 仍为 5。
+  说明 onPause/onStop 已执行恢复；onDestroy 同样调用 restoreOriginalSystemState()。
+
+八、最终构建冒烟（clean 后 debug 同源码构建）
+  安装最终 debug APK 后重新打开 H2：
+  亮度手势 -> text="亮度 82%"；松手 hint=GONE；
+  音量手势 -> text="音量 73%"，音量 5->11；松手 hint=GONE；
+  返回退出 -> BrowseActivity，volume=5，screen_brightness=102，mode=0。
+  退出后下拉系统通知/音量面板截图显示媒体音量滑块位于 5/15 原位置：docs/screenshots/58-v1.9-restored-system-volume.png
+  退出后应用页面截图：docs/screenshots/59-v1.9-after-exit-list.png
+
+九、单元测试（新增 GesturePolicyTest 3 项）
+  - detectsVerticalModeByTouchDownHalf：触摸阈值内=NONE；左半区纵向=BRIGHTNESS；右半区纵向=VOLUME；横向=HORIZONTAL（包括左/右半区起手）
+  - brightnessSwipeClampsBetweenZeroAndOne：上滑增亮、下滑变暗、0/1 边界钳制、百分比取整
+  - volumeSwipeAdjustsAndClampsToStreamMax：按视口高度与 maxVolume 调整并钳制 0..max、百分比计算
+  连同 ApiClientTest 3、PlaybackPolicyTest 4、PlaybackRecoveryPolicyTest 3，共 13 项全部通过（tests="13" failures="0" errors="0"）。

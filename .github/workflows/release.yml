@@ -1,0 +1,97 @@
+name: Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;36.0.0"
+
+      - name: Configure signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Using release keystore from Repository Secrets."
+            echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+            cat > keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+            echo "SIGNING_MODE=release keystore (Repository Secrets)" >> "$GITHUB_ENV"
+          else
+            echo "Signing secrets are not configured; generating a debug keystore so the APK is installable."
+            echo "::warning::Signing secrets not configured; using a generated debug keystore. The APK is installable but debug-signed."
+            keytool -genkeypair -v -keystore release.jks -alias feiniu-debug \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Feiniu Player Debug, OU=Personal, O=Feiniu, C=CN"
+            cat > keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=android
+          keyAlias=feiniu-debug
+          keyPassword=android
+          EOF
+            echo "SIGNING_MODE=debug keystore generated automatically (Secrets not configured; APK is installable but debug-signed)" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Collect APK and checksum
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/feiniu-player-${GITHUB_REF_NAME}.apk"
+          sha256sum "dist/feiniu-player-${GITHUB_REF_NAME}.apk" | tee dist/SHA256SUMS.txt
+          ls -lh dist
+
+      - name: Prepare release notes
+        run: |
+          cat > release-body.md <<EOF
+          ## 飞牛播放器 ${GITHUB_REF_NAME}
+
+          - 下载文件：\`feiniu-player-${GITHUB_REF_NAME}.apk\`
+          - 支持 Android 7.0 及以上（minSdk 24）
+          - 签名方式：${SIGNING_MODE}
+
+          安装：下载 APK 后在手机上允许「安装未知来源应用」并安装，或执行 \`adb install -r feiniu-player-${GITHUB_REF_NAME}.apk\`。
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: 飞牛播放器 ${{ github.ref_name }}
+          body_path: release-body.md
+          files: |
+            dist/feiniu-player-${{ github.ref_name }}.apk
+            dist/SHA256SUMS.txt

@@ -1,0 +1,73 @@
+v1.4.0 播放页控制栏/解锁按钮自动隐藏时序实测（模拟器 Medium_Phone_API_37.0，通过 `dumpsys activity top` 读取 bottomBar/btnUnlock 的 View 可见性标志：V=VISIBLE, G=GONE）
+
+1) 竖屏：单击屏幕显示控制栏后 5 秒自动隐藏
+tap_show at 17:13:42.089
+t=0.44 bottomBar=VFE
+t=0.88 bottomBar=VFE
+t=1.29 bottomBar=VFE
+t=1.72 bottomBar=VFE
+t=2.12 bottomBar=VFE
+t=2.55 bottomBar=VFE
+t=2.96 bottomBar=VFE
+t=3.36 bottomBar=VFE
+t=3.76 bottomBar=VFE
+t=4.18 bottomBar=VFE
+t=4.59 bottomBar=VFE
+t=4.99 bottomBar=VFE
+t=5.40 bottomBar=GFE
+t=5.84 bottomBar=GFE
+
+2) 横屏：单击屏幕显示控制栏后 5 秒自动隐藏
+tap_show_landscape at 17:15:34.906
+t=0.43 bottomBar=VFE
+t=0.84 bottomBar=VFE
+t=1.23 bottomBar=VFE
+t=1.62 bottomBar=VFE
+t=2.03 bottomBar=VFE
+t=2.44 bottomBar=VFE
+t=2.83 bottomBar=VFE
+t=3.23 bottomBar=VFE
+t=3.63 bottomBar=VFE
+t=4.03 bottomBar=VFE
+t=4.45 bottomBar=VFE
+t=4.86 bottomBar=VFE
+t=5.25 bottomBar=GFE
+t=5.66 bottomBar=GFE
+
+3) 点击控制栏内播放/暂停按钮（暂停）后重新计时 5 秒
+tap_pause_button at 17:14:41.725
+t=2.73 bottomBar=VFE   (此前 uiautomator 校验耗时约 2s，期间已暂停)
+t=3.03 bottomBar=VFE
+t=3.33 bottomBar=VFE
+t=3.63 bottomBar=VFE
+t=3.94 bottomBar=VFE
+t=4.24 bottomBar=VFE
+t=4.55 bottomBar=VFE
+t=4.85 bottomBar=VFE
+t=5.14 bottomBar=GFE
+t=5.45 bottomBar=GFE
+暂停后时间保持 01:41/28:09；控制栏隐藏后单击屏幕，控制栏显示且仍为暂停状态（content-desc=播放, 时间仍 01:41），说明单击屏幕只显示控制栏、不改变播放/暂停。
+
+4) 单击屏幕显示控制栏不误触发播放暂停（播放中）
+隐藏状态下单击屏幕 540,1200：
+after tap A: btnPlayPause content-desc=暂停, tvTime=01:14/28:09
+1.2s 后再次单击屏幕：
+after tap B: btnPlayPause content-desc=暂停, tvTime=01:19/28:09
+时间继续推进且按钮仍为暂停 → 单击未触发暂停。
+
+5) 锁屏：单击屏幕显示解锁按钮后 3 秒自动隐藏
+tap_reveal at 17:15:48.512
+t=0.37 btnUnlock=VFED
+t=0.73 btnUnlock=VFED
+t=1.07 btnUnlock=VFED
+t=1.40 btnUnlock=VFED
+t=1.76 btnUnlock=VFED
+t=2.10 btnUnlock=VFED
+t=2.49 btnUnlock=VFED
+t=2.86 btnUnlock=VFED
+t=3.24 btnUnlock=GFED
+t=3.58 btnUnlock=GFED
+t=3.93 btnUnlock=GFED
+超时后 UI dump：tvLockSubtitle="点击屏幕显示解锁按钮"，btnUnlock 不存在；
+再次单击屏幕：btnUnlock flags=VFED（可重新显示），随后在 3 秒内点击解锁按钮 (1200,726)：
+lockOverlay flags=GFE, btnUnlock flags=GFED, btnPlayPause enabled=true("暂停"), btnLock content-desc="锁定屏幕" enabled=true, tvTime 继续推进。

@@ -1,0 +1,74 @@
+v1.5.0 时序实测（模拟器 Medium_Phone_API_37.0；`dumpsys activity top` 读取 View 可见性标志：V=VISIBLE, G=GONE）
+
+1) 竖屏：单击屏幕显示底部控制栏后 2 秒自动隐藏
+tap_show_portrait at 17:27:24.143
+t=0.26 bottomBar=VFE
+t=0.51 bottomBar=VFE
+t=0.75 bottomBar=VFE
+t=1.00 bottomBar=VFE
+t=1.22 bottomBar=VFE
+t=1.46 bottomBar=VFE
+t=1.71 bottomBar=VFE
+t=1.97 bottomBar=VFE
+t=2.22 bottomBar=GFE
+t=2.49 bottomBar=GFE
+t=2.71 bottomBar=GFE
+
+2) 点击控制栏内暂停按钮后重新计时 2 秒
+tap_pause at 17:27:35.181
+t=0.23 bottomBar=VFE
+t=0.44 bottomBar=VFE
+t=0.63 bottomBar=VFE
+t=0.86 bottomBar=VFE
+t=1.07 bottomBar=VFE
+t=1.28 bottomBar=VFE
+t=1.49 bottomBar=VFE
+t=1.70 bottomBar=VFE
+t=1.92 bottomBar=VFE
+t=2.14 bottomBar=GFE
+t=2.35 bottomBar=GFE
+暂停后 UI dump：btnPlayPause content-desc="播放"，tvTime="00:16/28:09"；
+此时单击屏幕只显示控制栏，btnPlayPause 仍为"播放"、时间仍 00:16（未误触恢复播放）；再点击播放按钮后恢复播放（截图 v7_state 显示暂停图标与 00:33/28:09）。
+
+3) 横屏：旋转后控制栏约 2 秒自动隐藏
+rotate_tap at 17:28:16.442（点击旋转图标，onConfigurationChanged 重新显示控制栏并计时）
+t=1.58 bottomBar=VFE   （此前 screencap 耗时约 1.2s）
+t=1.79 bottomBar=VFE
+t=2.02 bottomBar=VFE
+t=2.26 bottomBar=GFE
+t=2.48 bottomBar=GFE
+t=2.69 bottomBar=GFE
+
+4) 锁屏激活瞬间隐藏底部控制栏 + 无提示文字
+tap_lock at 17:28:25.210
++0.18s: bottomBar flags=GFE, lockOverlay flags=VFE, btnUnlock flags=GFED
+锁定后 uiautomator UI dump 中 text 节点：无（无「屏幕已锁定」「点击屏幕显示解锁按钮」「再次点击解锁按钮」等文字）；
+再次检查：bottomBar 仍为 GFE，lockOverlay VFE，btnUnlock GFED。
+截图：docs/screenshots/42-v1.5-locked-no-text-no-controls.png（仅锁图标，无文字、无底部控制栏）
+说明：全屏触摸拦截与视频继续播放保持；锁屏期间底部控制栏始终 GFE。
+
+5) 锁屏后单击屏幕：解锁按钮约 2 秒自动隐藏（控制栏仍保持隐藏）
+tap_reveal at 17:28:33.696
+t=1.41 bottomBar=GFE btnUnlock=VFED  （此前 screencap 约 1.2s）
+t=1.62 bottomBar=GFE btnUnlock=VFED
+t=1.82 bottomBar=GFE btnUnlock=VFED
+t=2.00 bottomBar=GFE btnUnlock=VFED
+t=2.23 bottomBar=GFE btnUnlock=GFED
+t=2.43 bottomBar=GFE btnUnlock=GFED
+t=2.62 bottomBar=GFE btnUnlock=GFED
+t=2.81 bottomBar=GFE btnUnlock=GFED
+超时后再次检查：bottomBar=GFE, lockOverlay=VFE, btnUnlock=GFED（回到初始锁屏状态）；再次单击可重新显示（btnUnlock=VFED）。
+截图：docs/screenshots/43-v1.5-locked-unlock-button.png（锁图标 + 粉色圆形解锁按钮，无任何文字、无底部控制栏）
+
+6) 两步解锁与解锁后控制栏恢复
+再次单击屏幕（btnUnlock=VFED）后在 2 秒内点击解锁按钮 (1200,640)：
+解锁后立即：bottomBar=VFE, lockOverlay=GFE, btnUnlock=GFED
+2.5 秒后：bottomBar=GFE（控制栏恢复后按新的 2 秒计时自动隐藏）
+
+7) 锁屏返回键拦截
+锁屏后按系统返回键：topResumedActivity 仍为 com.feiniu.player/.PlayerActivity；bottomBar=GFE, lockOverlay=VFE, btnUnlock=VFED；在 2 秒内点击解锁按钮后 bottomBar=VFE, lockOverlay=GFE。
+
+8) 回归
+- 全屏按钮：竖屏点击全屏图标后 topBar flags=G（隐藏），再次点击后 topBar flags=V（恢复）。
+- 横竖屏：旋转到横屏 2400×1080，再旋回竖屏 1080×2400；控制栏 2s 规则在两种方向均生效。
+- 收藏：独立 API favorite/list total=19；主页「我的收藏，共 19 项」；我的收藏列表「共 19 个收藏 · 与飞牛账号同步」；点击取消收藏弹出「取消收藏 / 确定取消收藏「1158204.mp4」吗？/ 取消 / 确定」，点取消后仍为 19 项。

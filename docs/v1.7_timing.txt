@@ -1,0 +1,87 @@
+v1.7.0 功能实测记录（模拟器 Medium_Phone_API_37.0，1080×2400；`dumpsys activity top` 读取 View 标志，uiautomator 读取节点）
+
+一、播放页底部控制区布局（进度条在底、按钮排在其上方，适配底部安全区）
+竖屏可见时节点 bounds：
+  bottomBar   [0,2085][1080,2400]
+  controlRow  [16,2090][1064,2216]   （7 个操作按钮：上一个、播放/暂停、下一个、收藏、横竖屏、全屏、锁屏）
+  progressRow [16,2216][1064,2311]
+  seekBar     [16,2216][905,2311]    （进度条位于最下方一行）
+  tvTime      [916,2245][1059,2281]  （与进度条同一行右侧）
+  底部安全区：bottomBar 下内边距约 89px（手势/导航安全区），进度条与按钮均未被系统导航栏遮挡。
+横屏（2400×1080）可见时：
+  bottomBar   [0,765][2400,1080]
+  controlRow  y 770..896（位于上方）
+  progressRow y 896..991（位于最下方）
+  seekBar     x 16..2225, y 896..991
+  tvTime      x 约 2236..2380, y 925..961
+  横屏同样保持“进度条在最下、操作按钮在其上方”，底部安全区留白约 89px。
+截图：46-v1.7-player-portrait-controls.png、48-v1.7-player-landscape-controls.png、47-v1.7-player-portrait-hidden.png
+
+二、单击显示/再次单击隐藏 + 2 秒无操作自动隐藏（竖屏）
+idle（自动隐藏后）：bottomBar=GFE, btnPrev=VF, progressRow=V, seekBar=VFED（父容器 GONE，不绘制任何按钮/进度条）
+tap1(show)：bottomBar=VFE（单击显示）
+tap2(hide)：bottomBar=GFE（再次单击隐藏）
+tap3(show)：bottomBar=VFE，随后轮询：
+  t=0.19 bottomBar=VFE
+  t=0.42 bottomBar=VFE
+  t=0.67 bottomBar=VFE
+  t=0.92 bottomBar=VFE
+  t=1.17 bottomBar=VFE
+  t=1.42 bottomBar=VFE
+  t=1.67 bottomBar=VFE
+  t=1.93 bottomBar=GFE
+  t=2.19 bottomBar=GFE
+  （约 2 秒无操作自动隐藏；隐藏由 bottomBar 整体 GONE 实现，无残留按钮或进度条）
+操作重置计时（点击暂停按钮）：
+  tap_pause at 14:29:29.964
+  t=0.24 bottomBar=VFE
+  t=0.44 bottomBar=VFE
+  ...
+  t=1.98 bottomBar=VFE
+  t=2.19 bottomBar=GFE
+  t=2.40 bottomBar=GFE
+  暂停后 UI dump：btnPlayPause content-desc="播放"，tvTime="02:01/1:47:15"
+拖动进度条：按住 seekBar 超过 1 秒（onStartTrackingTouch 取消隐藏计时）期间执行耗时约 2 秒的 uiautomator dump，控制区仍可见并能读取节点；松手后 showControls() 重新计时 2 秒并保存进度。
+
+三、上一个 / 下一个（队列与边界）
+电影目录（混合文件夹/剧集/电影）进入播放“庇护之地”（队列只含可播放电影：庇护之地、H2、惊天营救2…）：
+  第 1 条：tvTitle="庇护之地"；btnPrev desc="没有上一个" enabled=false；btnNext desc="下一个" enabled=true
+  点击下一个（立即切换）后：tvTitle="H2"；btnPrev desc="上一个" enabled=true；btnNext desc="下一个" enabled=true；btnFavorite desc="收藏"（H2 未收藏）；新视频从 0 开始播放（约 4.5s 后 tvTime="00:05/1:50:42"）
+  点击上一个：回到 tvTitle="庇护之地"；btnPrev desc="没有上一个" enabled=false；续播到 tvTime="02:14/1:47:15"（本地保存位置约 2:10 起播）
+剧集目录“鹊刀门传奇”（8 集）：
+  打开最后一条“愤怒的德柱”：tvTitle="愤怒的德柱"；btnPrev desc="上一个" enabled=true；btnNext desc="没有下一个" enabled=false
+  点击 disabled 的“下一个”位置：仍停留在 PlayerActivity，标题仍为“愤怒的德柱”（无崩溃、无切换）
+  点击上一个：切换为“五毒教传说”，tvPrev/tvNext 均启用
+收藏列表（24 项）：
+  打开第一项 1267688.mp4：btnPrev desc="没有上一个" enabled=false；btnNext enabled=true；btnFavorite desc="取消收藏"
+  点击下一个：切换到 1268139.mp4，标题/收藏状态同步更新，btnPrev enabled=true
+
+四、播放进度记忆、已播标记与结尾处理
+规则（PlaybackPolicy / PlaybackStore）：
+  - 已播标记阈值：实际保存的播放位置 >= 5000ms 时写入 watched_<guid>=true；仅打开视频不立即标记；位置 <5s 不标记。
+  - 恢复位置：保存位置在 (0, duration) 内且剩余 >10s 且进度 <95% 时从保存位置续播；剩余 <=10s、进度 >=95%、已播完或位置为 0 时从头播放。
+  - 保存时机：暂停、退出/onPause/onStop/onDestroy、切换上/下一个、拖动进度条松手、播放中约每 1s 定时保存、应用退后台（HOME）；SharedPreferences commit() 持久化。
+实测：
+  1) 打开新视频（H2）从 0 开始，数秒后进度写入 pos_f9e817...=5124。
+  2) 本地进度恢复优先于服务端续播点：庇护之地本地保存约 2:02（服务端返回 01:49），退出再打开显示 02:05/1:47:15（从本地保存位置继续）；
+     切换到 H2 时保存庇护之地 pos_46729...=130760；再切回庇护之地后从 02:14 继续。
+  3) 切换保存：从庇护之地切到 H2 前保存 pos_46729=130760；H2 本地 pos_f9e817 保存并在切换/退出后保持。
+  4) 近结尾重置：五毒教传说（dur=1545925ms）进度条点到接近结尾后 pos_dfefa...=1544379（剩余约 1.5s）；退出重新打开后从 0 开始播放，
+     约 4.5s 后 prefs pos_dfefa...=6171（未被结尾卡住），watched_dfefa... 保持 true。
+  5) 打开但未看满 5 秒不标记：打开“鹊刀门中计”约 2.5s 退出，prefs 新增 pos_de5c...=2558、dur=1590125，但没有 watched_de5c... 键；
+     剧集列表该项无“✓ 已播放”徽标。重新打开续播并播放到 6391ms 后，prefs watched_de5c...=true，列表出现“✓ 已播放”徽标。
+  6) 应用退后台保存：播放中 HOME 键，pos_f9e817 从 49299 增至 51661；返回应用仍在 PlayerActivity 继续播放。
+  7) 强杀重启持久化：`am force-stop` 后重新启动应用，进入电影列表，庇护之地与 H2 均显示“✓ 已播放”；打开 H2 后 prefs 从保存的 9086ms 继续，4.5s 后 pos_f9e817=11051（大于 9086）。
+  8) 收藏列表徽标：播放收藏项 1267688.mp4 与 1268139.mp4 后返回收藏列表，两项均显示“✓ 已播放”；重启后仍保留。
+截图：51-v1.7-list-watched-badges.png、52-v1.7-favorites-watched-badges.png、53-v1.7-episodes-watched-badges.png、54-v1.7-progress-resumed.png
+
+五、锁屏规则回归
+横屏与竖屏锁定后：topBar=G、bottomBar=GFE、lockOverlay=VFE、btnUnlock=GFED；uiautomator 查不到 bottomBar/controlRow/progressRow/seekBar/tvTime/任何操作按钮或标题节点；无文字。
+单击锁屏：仅 btnUnlock=VFED，topBar=G、bottomBar=GFE 保持；约 2 秒后 btnUnlock=GFED 回到纯视频初始状态；再次单击显示后在 2 秒内点击解锁按钮成功解锁，
+解锁后 topBar=V、bottomBar=VFE、lockOverlay=GFE，约 2 秒后 bottomBar=GFE。
+截图：49-v1.7-locked-initial-clean-video.png、50-v1.7-locked-unlock-button.png
+
+六、既有功能回归
+全屏按钮：竖屏进入全屏后 topBar=G，退出全屏后 topBar=V；横竖屏旋转控制区布局均正确。
+收藏取消确认：收藏列表点击取消收藏按钮，弹出「取消收藏 / 确定取消收藏「1267688.mp4」吗？/ 取消 / 确定」，点击取消后仍为“共 24 个收藏 · 与飞牛账号同步”。
+收藏列表/目录浏览/登录态保持正常。

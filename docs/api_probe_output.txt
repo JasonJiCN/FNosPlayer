@@ -1,0 +1,13 @@
+登录成功: token 长度 32
+线上收藏: total = 19 返回 19 项 示例: [('1158204.mp4', 'Video'), ('1158089.mp4', 'Video'), ('1157912.mp4', 'Video')]
+媒体库: [('36a7d48648464a38a519f2209e066b76', '电影'), ('6e94dd278b9c491884c5c200df0596af', 'my')]
+根目录: 电影 total = 5 返回 5 项
+  - Movie f9e81701b1704e04ad894061be63c041 H2
+  - TV 2479c2354a5e4cc3b628250531bdfce2 鹊刀门传奇
+  - Movie 80a9109ca2964dc69e0b2d74da65a56b 惊天营救2
+  - Movie 3b03daf2dc3a4dc4bf6bc503da64acc0 罗小黑战记2
+  - Movie c490aaee8057422ba13725b32f54886f 疾速追杀：芭蕾杀姬
+播放信息: H2 type = Movie media_guid = c4b06ab9faf4483081d729644eae509e
+play.play code = 0 play_link = /v/media/90d4cf7c2f5af5eb11e72470000549ed/preset.m3u8
+HLS 清单 HTTP 200 分片数 3322 前两行: ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-ALLOW-CACHE:NO', '#EXT-X-TARGETDURATION:2', '#EXT-X-MEDIA-SEQUENCE:0', '#EXT-X-PLAYLIST-TYPE:VOD']
+首个分片 HTTP 200 字节数 575468

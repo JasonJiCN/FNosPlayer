@@ -1,0 +1,47 @@
+v1.6.0 时序与界面实测（模拟器 Medium_Phone_API_37.0；`dumpsys activity top` 读取 View 可见性标志：V=VISIBLE, G=GONE）
+
+1) 锁屏初始：画面只有视频，无锁图标、无文字、无顶部栏、无底部栏、无系统栏
+show controls & tap lock at 17:34:08 / final build retest 17:35:
+flags after lock: topBar=G bottomBar=GFE lockOverlay=VFE btnUnlock=GFED
+锁定后 uiautomator UI dump 的 text 节点：空（0 个 text="..." 节点；无「屏幕已锁定」「点击屏幕显示解锁按钮」「再次点击解锁按钮」等任何文字）
+lockOverlay view tree（最终实现）：
+  FrameLayout app:id/lockOverlay [0,0-1080,2400]（透明，无背景）
+    AppCompatImageButton app:id/btnUnlock flags=GFED（初始 GONE，bounds 0,0-0,0）
+截图：docs/screenshots/44-v1.6-locked-initial-clean-video.png（仅视频画面，状态栏/导航栏/标题栏/控制栏/锁图标全部不显示）
+
+2) 单击锁屏画面显示解锁按钮，约 2 秒自动隐藏
+tap_reveal at 17:35:46.225
+t=0.55 topBar=G bottomBar=GFE btnUnlock=VFED
+t=0.75 topBar=G bottomBar=GFE btnUnlock=VFED
+t=0.94 topBar=G bottomBar=GFE btnUnlock=VFED
+t=1.14 topBar=G bottomBar=GFE btnUnlock=VFED
+t=1.34 topBar=G bottomBar=GFE btnUnlock=VFED
+t=1.53 topBar=G bottomBar=GFE btnUnlock=VFED
+t=1.73 topBar=G bottomBar=GFE btnUnlock=VFED
+t=1.93 topBar=G bottomBar=GFE btnUnlock=VFED
+t=2.12 topBar=G bottomBar=GFE btnUnlock=GFED
+t=2.33 topBar=G bottomBar=GFE btnUnlock=GFED
+t=2.51 topBar=G bottomBar=GFE btnUnlock=GFED
+t=2.72 topBar=G bottomBar=GFE btnUnlock=GFED
+超时后：topBar=G bottomBar=GFE lockOverlay=VFE btnUnlock=GFED（回到完全干净的初始锁屏画面）
+截图：docs/screenshots/45-v1.6-locked-unlock-button.png（仅视频画面 + 中央粉色圆形解锁按钮，无锁图标、无文字、无底部栏）
+
+3) 两步解锁与解锁后恢复
+超时后再次单击屏幕（btnUnlock=VFED），在 2 秒内再次点击屏幕中央的解锁按钮：
+解锁后立即：topBar=V bottomBar=VFE lockOverlay=GFE btnUnlock=GFED（系统栏/标题栏/底部控制栏恢复）
+2.5 秒后：bottomBar=GFE（控制栏按 2 秒计时自动隐藏）
+
+4) 控制栏 2 秒自动隐藏（v1.6.0 复测，逻辑未改动）
+tap_show_controls at 17:35:57.539
+t=0.21 bottomBar=VFE
+t=0.41 bottomBar=VFE
+t=0.61 bottomBar=VFE
+t=0.79 bottomBar=VFE
+t=1.01 bottomBar=VFE
+t=1.21 bottomBar=VFE
+t=1.42 bottomBar=VFE
+t=1.63 bottomBar=VFE
+t=1.81 bottomBar=VFE
+t=2.01 bottomBar=VFE
+t=2.21 bottomBar=GFE
+t=2.40 bottomBar=GFE

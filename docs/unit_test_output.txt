@@ -1,0 +1,9 @@
+--- unit test results ---
+TEST-com.feiniu.player.ApiClientTest.xml: tests="3" skipped="0" failures="0" errors="0"
+TEST-com.feiniu.player.GesturePolicyTest.xml: tests="3" skipped="0" failures="0" errors="0"
+TEST-com.feiniu.player.PlaybackPolicyTest.xml: tests="4" skipped="0" failures="0" errors="0"
+TEST-com.feiniu.player.PlaybackRecoveryPolicyTest.xml: tests="3" skipped="0" failures="0" errors="0"
+
+--- gradle test task output ---
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 2m 24s

@@ -1,0 +1,63 @@
+v1.8.0 播放中断/「重新连接」排查与修复实测记录
+
+一、根因定位
+1. App 源码中原本没有任何「重新连接」字样；用户看到的提示来自播放器错误/自动重试流程：
+   - 旧版遇到媒体请求失败时在 tryAutoRecover() 中弹出 Toast「播放地址已刷新，正在续播…」并最多自动重试 3 次；
+   - 旧版只识别 HTTP 410/403/404 为可刷新错误；其它网络超时/连接重置/HTTP 5xx/解析错误直接进入 onPlayerError，显示错误遮罩
+     「网络连接失败，请检查网络后重试 / 播放地址已过期或服务器拒绝访问（HTTP 错误）」并要求手动点重试；
+   - 旧版每次 seek 后只要播放链接解析超过 30 秒（linkResolvedAtMs / STALE_LINK_MS）就主动 stop 并重新解析，造成不必要的重连；
+   - 旧版播放页 HttpDataSource 只固定使用启动时的 token，token 过期后无法对话；没有静默重新登录逻辑；
+   - 旧版 onStart 恢复时若后台期间出现播放器错误，会停留在错误遮罩而不是自动恢复。
+2. 服务器实测：`/v/api/v1/play/play` 返回的 HLS 链接形如 `/v/media/<32位会话hash>/preset.m3u8`，每次调用生成新 hash；
+   链接/转码会话运行一段时间后会返回 HTTP 410（本次实测原始链接创建后约 5 分 31 秒出现 410）。
+   logcat 证据（docs/v1.8_logcat_410_evidence.txt）：
+     14:48:37.765 ExoPlaybackException: Source error
+       Caused by: HttpDataSource$InvalidResponseCodeException: Response code: 410
+       at ...HlsMediaChunk.prepareExtraction
+     14:49:40.564 再次出现 410（同样触发静默恢复）
+   即：正常播放几分钟后 HLS 转码链接过期/失效（HTTP 410）是「播放一会就提示重新连接」的直接原因；
+   网络抖动/切网导致的连接超时、连接重置等是次要原因，旧版会直接弹错误遮罩中断观看。
+
+二、v1.8.0 修复点
+1. 静默自动恢复（PlayerActivity + PlaybackRecoveryPolicy）：
+   - 任意非解码类播放错误（IO 超时/连接失败/连接重置、HTTP 4xx/5xx、410/403/404 链接过期、返回 JSON 的鉴权/清单解析错误等）
+     都自动刷新播放地址并从当前进度继续播放，不再弹 Toast「播放地址已刷新，正在续播…」。
+   - 重试退避：5 次自动重试，延迟 400ms / 1000ms / 2000ms / 4000ms / 6000ms（PlaybackRecoveryPolicy，已单测）；
+     连续正常播放 5 秒后重置重试预算，避免长时间稳定播放后的偶发失败被耗尽次数。
+   - 自动恢复过程中只显示原有加载进度圈（无文字、无按钮遮挡提示），不显示错误遮罩；仅 5 次自动恢复都失败后才显示
+     错误遮罩「...自动重连失败，可点击下方重试图标重试。」并保留重试图标（contentDescription=重新连接）。
+   - 移除 seek 后按 30 秒链接年龄主动重载的逻辑（旧版 onPositionDiscontinuity/STALE_LINK_MS），避免正常拖动进度条被中断重连；
+     仅在真正发生播放器错误时才刷新链接。
+2. 网络与鉴权韧性：
+   - HttpDataSource 超时由 connect 15s/read 25s 调整为 connect 20s/read 45s（HLS 分片体积较大，降低慢网误超时）。
+   - 播放链接请求遇到登录失效（code -2 / Auth Failed）时，若已开启“记住密码”，使用 Keystore 加密保存的凭据在后台静默重新登录、
+     更新 SessionManager token 与 HttpDataSource Authorization 头后重试获取播放链接；未保存密码时才按既有逻辑提示重新登录。
+   - 后台/息屏返回：onStart 发现后台期间出现播放错误（errorBox 可见或播放器 IDLE）且此前处于播放状态时，自动静默恢复播放；
+     正常暂停/播放状态保持原有行为。
+   - 修复前旧逻辑：HttpDataSource token 固定、错误提示仅支持 410/403/404 且带 Toast、后台错误不恢复。
+
+三、实测结果（模拟器 Medium_Phone_API_37.0；v1.8.0 开发构建与最终构建同源码）
+1. 连续播放基线（docs/v1.8_baseline_playback.log）：
+   14:43:20 至 14:46:24 约 3 分钟连续播放（庇护之地），每 3 秒采样一次：
+   - errorBox 始终 GONE（58 次采样全部 G）；
+   - progressPlayer 始终 GONE；
+   - 保存进度 pos_46729... 从 153375ms 稳定增长到 333288ms，无中断、无提示。
+2. 短时断网（4 秒，docs/v1.8_outage_4s.txt）：
+   使用 `cmd connectivity set-chain3-enabled true` + `set-package-networking-enabled false com.feiniu.player` 仅阻断本应用网络；
+   14:47:14 阻断、14:47:19 恢复：播放依靠缓冲继续，期间 errorBox 始终 GONE；之后短暂进度圈后自动续播，
+   pos 从 383044 继续增长到 395992，全程无「重新连接」提示/Toast/错误遮罩。
+3. 12 秒断网（docs/v1.8_outage_12s.txt）：
+   14:48:20 阻断，14:48:32 恢复；播放约 10 秒后缓冲耗尽，14:48:30–14:48:41 显示加载进度圈（无文字提示），
+   errorBox 始终 GONE；14:48:42 自动恢复播放，pos 从 453278 继续到 454366。
+4. 长时断网触发 HTTP 410（docs/v1.8_outage_45s_410.txt + docs/v1.8_logcat_410_evidence.txt）：
+   播放约 6 分钟后 HLS 链接过期；14:48:37.765 与 14:49:40.564 logcat 记录到两次 ExoPlayer Source error / HTTP 410；
+   采样中 errorBox 始终 GONE，progressPlayer 显示加载后消失，保存进度在 410 后从 485427 继续增长到 508943；
+   logcat 中无任何「播放地址已刷新」「自动重连失败」「网络连接失败」等提示文本（docs/v1.8_logcat_410_evidence.txt）。
+   说明旧版会弹出 Toast/错误提示的 410 过期场景，v1.8.0 已静默刷新链接并从原进度续播。
+5. 重试策略/进度策略单元测试：
+   - PlaybackRecoveryPolicyTest：退避序列 400/1000/2000/4000/6000ms、上限 5 次、连续播放 5s 重置（3 项通过）；
+   - PlaybackPolicyTest：已播 5s 阈值、续播位置、剩余<=10s/进度>=95%/已结束回到 0（4 项通过）；
+   - ApiClientTest：原 3 项保持通过；总计 10 项全部通过。
+6. 最终 error prompt 仅在自动恢复全部失败后显示：代码路径 loadPlayback catch -> continueAutoRecoverAfterApiFailure() 返回 false 才显示
+   errorBox（文案含「自动重连失败，可点击下方重试图标重试。」，btnRetry contentDescription="重新连接"）；
+   自动恢复期间 errorBox 保持 GONE（上述 1–4 采样均可验证）。

@@ -1,0 +1,6 @@
+1731:12-29 14:48:37.765  3656  3762 E ExoPlayerImplInternal: Playback error
+1740:12-29 14:48:37.765  3656  3762 E ExoPlayerImplInternal:   Caused by: androidx.media3.datasource.HttpDataSource$InvalidResponseCodeException: Response code: 410
+3386:12-29 14:49:40.564  3656  3762 E ExoPlayerImplInternal: Playback error
+3395:12-29 14:49:40.564  3656  3762 E ExoPlayerImplInternal:   Caused by: androidx.media3.datasource.HttpDataSource$InvalidResponseCodeException: Response code: 410
+12-29 14:53:49.311  3656  3762 E ExoPlayerImplInternal: Playback error
+12-29 14:53:49.311  3656  3762 E ExoPlayerImplInternal:   Caused by: androidx.media3.datasource.HttpDataSource$InvalidResponseCodeException: Response code: 410
