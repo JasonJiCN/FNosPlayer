@@ -30,6 +30,7 @@
    ```
 3. GitHub Actions 会运行 [`.github/workflows/release.yml`](.github/workflows/release.yml)，自动构建 release APK、生成 `feiniu-player-v1.9.0.apk` 与 `SHA256SUMS.txt`，并创建同名 GitHub Release 上传附件。
 4. 若希望在 Actions 中使用正式发布签名，请在仓库 **Settings → Secrets and variables → Actions** 配置 `KEYSTORE_BASE64`（keystore 文件 base64）、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`；未配置时工作流会自动生成一个 debug keystore 来签名，产出的 APK 仍可直接安装，但属于 debug 签名，适合个人分发测试。
+5. 如果标签已推送但需要补发 Release，可在 GitHub 仓库的 **Actions → Release APK → Run workflow** 中输入要发布的标签（如 `v1.9.0`）手动触发同一套构建与发布流程。
 
 > 也可以手动发布：将 `app/build/outputs/apk/release/app-release.apk` 重命名为 `feiniu-player-v1.9.0.apk`，在 Releases 页面创建标签 `v1.9.0` 并上传该 APK；或执行 `gh release create v1.9.0 feiniu-player-v1.9.0.apk --title "飞牛播放器 v1.9.0" --notes-file CHANGELOG.md`。
 
@@ -147,7 +148,7 @@
 ### 环境要求
 
 - JDK 17 或更高版本（`JAVA_HOME` 指向可用 JDK）
-- Android SDK：platform `android-37`、build-tools `36.0.0`
+- Android SDK：platform `android-37.0`、build-tools `36.0.0`
 - 首次构建需联网下载 Gradle 与 AndroidX/Media3 依赖
 - 如 SDK 不在默认位置，设置 `ANDROID_HOME`，或在项目根目录创建被 `.gitignore` 忽略的 `local.properties`，写入 `sdk.dir=<你的 Android SDK 路径>`
 
