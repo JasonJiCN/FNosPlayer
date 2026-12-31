@@ -40,43 +40,43 @@
 
 ### 登录页
 
-![登录页](docs/screenshots/device-v1.9-01-login.png)
+<img src="docs/screenshots/device-v1.9-01-login.png" width="260" alt="登录页">
 
 登录页展示应用标题、服务器地址、用户名、密码三个输入框，以及「记住密码」复选框、清除已保存密码图标、圆形登录按钮和底部安全说明。用户可在此配置服务器并登录；本图对真实服务器地址和用户名做了遮盖脱敏，密码框仅显示为圆点。
 
 ### 媒体库/目录列表
 
-![媒体库/目录列表](docs/screenshots/device-v1.9-02-media-list.png)
+<img src="docs/screenshots/device-v1.9-02-media-list.png" width="260" alt="媒体库/目录列表">
 
 目录浏览页展示当前目录「电影」的标题、路径面包屑、条目数量和刷新按钮。列表中的每个条目包含封面、名称、类型与时长，以及播放/进入下一级的操作图标；已播放过的条目会显示绿色「✓ 已播放」徽标（已收藏条目也会显示对应标记）。本图可见多部电影带有「✓ 已播放」徽标。
 
 ### 我的收藏
 
-![我的收藏](docs/screenshots/device-v1.9-03-favorites.png)
+<img src="docs/screenshots/device-v1.9-03-favorites.png" width="260" alt="我的收藏">
 
 “我的收藏”页展示当前账号的收藏总数与同步状态（与飞牛账号同步），每条收藏包含封面、名称、类型说明以及右侧的取消收藏图标入口。取消收藏会触发二次确认。为避免暴露原始媒体封面，本图中的缩略图已统一隐藏并标注「已隐藏」。
 
 ### 播放页（竖屏，控制栏）
 
-![播放页竖屏](docs/screenshots/device-v1.9-04-player-portrait.png)
+<img src="docs/screenshots/device-v1.9-04-player-portrait.png" width="260" alt="播放页竖屏">
 
 竖屏播放页展示顶部标题栏（返回按钮与当前影片名称）和视频画面。底部控制区分为两行：最下方是整宽播放进度条与右侧时间显示，其上方是 7 个操作按钮，依次为上一个、播放/暂停、下一个、收藏、横竖屏切换、全屏和锁屏。控制栏在单击画面后显示，2 秒无操作自动隐藏。
 
 ### 播放页（横屏，控制栏）
 
-![播放页横屏](docs/screenshots/device-v1.9-05-player-landscape.png)
+<img src="docs/screenshots/device-v1.9-05-player-landscape.png" width="420" alt="播放页横屏">
 
 横屏播放页展示沉浸式横屏视频画面，状态栏与标题栏隐藏，底部控制区的布局与竖屏一致：进度条固定在最底部，操作按钮排在其上方，并避开底部手势/导航安全区，方便在横屏下切换上一个/下一个、暂停、收藏、旋转、全屏和锁屏。
 
 ### 亮度手势提示
 
-![亮度手势提示](docs/screenshots/device-v1.9-06-brightness-hint.png)
+<img src="docs/screenshots/device-v1.9-06-brightness-hint.png" width="260" alt="亮度手势提示">
 
 在非锁屏播放页的左半区上下滑动可调节播放器窗口亮度（上滑增亮、下滑变暗）。滑动过程中屏幕中央显示轻量胶囊提示，本图显示「亮度 77%」；松手约 0.8 秒后提示自动隐藏，且不会修改系统亮度设置。
 
 ### 音量手势提示
 
-![音量手势提示](docs/screenshots/device-v1.9-07-volume-hint.png)
+<img src="docs/screenshots/device-v1.9-07-volume-hint.png" width="260" alt="音量手势提示">
 
 在非锁屏播放页的右半区上下滑动可调节媒体音量（上滑增大、下滑减小）。滑动过程中屏幕中央显示「音量 XX%」胶囊提示，本图显示「音量 100%」；离开播放页时会自动恢复进入前的媒体音量。
 
@@ -229,4 +229,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 个人创作不易，感谢捐款，多少不限。如果这个项目对你有帮助，欢迎扫码捐赠支持后续维护与更新。
 
-![捐款二维码](docs/donate.png)
+<img src="docs/donate.png" width="220" alt="捐款二维码">
