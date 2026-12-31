@@ -229,4 +229,4 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 个人创作不易，感谢捐款，多少不限。如果这个项目对你有帮助，欢迎扫码捐赠支持后续维护与更新。
 
-<img src="docs/donate.png" width="220" alt="捐款二维码">
+<img src="docs/donate.jpg" width="220" alt="捐款二维码">
